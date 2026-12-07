@@ -1,0 +1,34 @@
+# Everything listed here is never sent to the Docker build ("build context").
+# Smaller context = faster builds, and nothing secret or irrelevant leaks into the image.
+
+# Build output: the image builds its own; copying local bin/obj can break the build
+bin/
+obj/
+**/bin/
+**/obj/
+
+# The React app is built and deployed separately
+Frontend/
+
+# Version control, editor and AI-agent files
+.git/
+.gitignore
+.vs/
+.vscode/
+.idea/
+.agents/
+*.user
+
+# Docs, SQL scripts and HTTP request files are not needed to run the API
+docs/
+scripts/
+*.md
+*.http
+
+# Local secrets and environment files must never enter an image
+.env
+.env.*
+
+# Docker files themselves
+Dockerfile
+.dockerignore
