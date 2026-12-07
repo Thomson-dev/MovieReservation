@@ -11,6 +11,7 @@ import type { ReservationAvailability } from '../../../types/reservation'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { useToast } from '../../../components/ui/toast/useToast'
 import { SeatMap } from '../components/SeatMap'
+import { SeatView3DPanel } from '../components/SeatView3DPanel'
 import { groupSeats } from '../components/seatUtils'
 import { TicketPanel } from '../components/TicketPanel'
 
@@ -47,6 +48,8 @@ export function SeatPickerPage() {
   })
   const [notice, setNotice] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // The 3D view shows the most recently picked seat, unless the user asked for the overview.
+  const [showOverview, setShowOverview] = useState(false)
 
   const grouped = useMemo(() => (seats.data ? groupSeats(seats.data) : null), [seats.data])
   // Only accept the screen if it belongs to this cinema, so a mismatched URL can't mix venues.
@@ -68,6 +71,10 @@ export function SeatPickerPage() {
     return [...grouped.byRow.values()].flat().filter((s) => selectedSet.has(s.id)) // map order: A1, A2… B1
   }, [grouped, selectedSet])
 
+  // A Set keeps insertion order, so the last item is the seat picked most recently.
+  const lastPickedId = [...selectedSet].at(-1) ?? null
+  const viewSeatId = showOverview ? null : lastPickedId
+
   function toggle(seat: Seat) {
     setNotice(null)
     if (selectedSet.has(seat.id)) {
@@ -76,6 +83,7 @@ export function SeatPickerPage() {
       setNotice(`You can pick up to ${MAX_SEATS} seats per booking.`)
     } else {
       setSelection({ showtimeId, seatIds: [...selectedSet, seat.id] })
+      setShowOverview(false) // fly to the seat that was just picked
     }
   }
 
@@ -195,7 +203,21 @@ export function SeatPickerPage() {
         </p>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+<div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="flex min-w-0 flex-col gap-6">
+        <SeatView3DPanel
+          byRow={grouped.byRow}
+          selectedIds={selectedSet}
+          takenIds={takenIds}
+          viewSeatId={viewSeatId}
+          canViewSeat={lastPickedId !== null}
+          movieTitle={availability.data?.movieTitle}
+          screenName={screen.name}
+          onToggle={toggle}
+          onShowOverview={() => setShowOverview(true)}
+          onShowSeat={() => setShowOverview(false)}
+        />
+
         <section aria-label="Seat map" className="rounded-md border border-white/15 bg-white/[0.03] px-4 pt-8 pb-6 sm:px-8">
           <SeatMap byRow={grouped.byRow} maxPerRow={grouped.summary.maxPerRow} selectedIds={selectedSet} takenIds={takenIds} onToggle={toggle} />
 
@@ -206,6 +228,7 @@ export function SeatPickerPage() {
             <Legend swatch="bg-cream" label="YOUR PICK" />
           </ul>
         </section>
+        </div>
 
         <div className="lg:sticky lg:top-24">
           <TicketPanel

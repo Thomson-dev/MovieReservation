@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { PublicShell } from '../../../components/layout/PublicShell'
 import { ApiError, getErrorMessage } from '../../../lib/apiClient'
@@ -172,7 +172,9 @@ export function CinemaShowtimesPage() {
 
 function FilmRow({ group, cinemaId }: { group: FilmGroup; cinemaId: string }) {
   const { movie } = group
-  const now = Date.now()
+  // Read the clock once when this row first renders, not on every render, so a showtime
+  // can't flip to "Started" at a random moment during an unrelated re-render.
+  const [now] = useState(() => Date.now())
 
   return (
     <li className="grid grid-cols-1 gap-4 border-b border-white/15 py-6 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:gap-8">

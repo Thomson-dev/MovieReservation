@@ -1,13 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Seat } from '../../../types/cinema'
-
-// The API has no aisle data, so aisles are a display choice: split each row into
-// three blocks (about 20% | 60% | 20%), like most cinemas. Short rows get no aisles.
-function aislesAfter(seatsPerRow: number): Set<number> {
-  if (seatsPerRow < 8) return new Set()
-  const side = Math.max(2, Math.round(seatsPerRow * 0.2))
-  return new Set([side, seatsPerRow - side])
-}
+import { aislesAfter } from './seatUtils'
 
 type SeatMapProps = {
   byRow: Map<string, Seat[]>

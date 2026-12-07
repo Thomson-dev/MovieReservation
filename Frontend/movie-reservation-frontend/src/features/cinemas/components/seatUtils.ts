@@ -23,3 +23,12 @@ export function groupSeats(seats: Seat[]): { byRow: Map<string, Seat[]>; summary
   const maxPerRow = Math.max(0, ...[...sorted.values()].map((r) => r.length))
   return { byRow: sorted, summary: { rows, maxPerRow, counts } }
 }
+
+// The API has no aisle data, so aisles are a display choice: split each row into
+// three blocks (about 20% | 60% | 20%), like most cinemas. Short rows get no aisles.
+// Shared by the 2D seat map and the 3D view so both show the same aisles.
+export function aislesAfter(seatsPerRow: number): Set<number> {
+  if (seatsPerRow < 8) return new Set()
+  const side = Math.max(2, Math.round(seatsPerRow * 0.2))
+  return new Set([side, seatsPerRow - side])
+}
