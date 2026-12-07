@@ -1,4 +1,4 @@
-namespace MyFirstApi.DTOs;
+namespace MovieReservation.DTOs;
 public class RegisterRequestDto
 {
     public required string FirstName { get; set; }

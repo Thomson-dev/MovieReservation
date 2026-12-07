@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using MyFirstApi.DTOs;
+using MovieReservation.DTOs;
 
 [ApiController]
 [Route("api/[controller]")]

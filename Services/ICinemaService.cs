@@ -1,5 +1,5 @@
-using MyFirstApi.DTOs;
-namespace MyFirstApi.Services;
+using MovieReservation.DTOs;
+namespace MovieReservation.Services;
 public interface ICinemaService
 {
     Task<IEnumerable<CinemaResponseDto>> GetAllCinemasAsync();

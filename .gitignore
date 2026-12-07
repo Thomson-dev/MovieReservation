@@ -1,0 +1,19 @@
+# .NET build output
+bin/
+obj/
+
+# Node dependencies and build output (for every frontend folder)
+node_modules/
+dist/
+
+# Local environment files: keep the .example templates, ignore the real ones
+.env
+.env.*
+!.env.example
+
+# Editor and OS files
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store

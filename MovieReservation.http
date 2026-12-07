@@ -1,0 +1,12 @@
+@HostAddress = http://localhost:5001
+
+### Register a user
+POST {{HostAddress}}/api/Auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Jane",
+  "lastName": "Doe",
+  "email": "jane.doe@example.com",
+  "password": "StrongPassword123!"
+}

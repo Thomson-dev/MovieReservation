@@ -1,0 +1,26 @@
+@HostAddress = http://localhost:5001
+@token = replace-with-customer-jwt
+@showtimeId = replace-with-showtime-guid
+@seatId = replace-with-seat-guid
+@reservationId = replace-with-reservation-guid
+
+### Showtime seat availability (public)
+GET {{HostAddress}}/api/reservations/showtimes/{{showtimeId}}/availability
+
+### Reserve one seat (customer JWT required)
+POST {{HostAddress}}/api/reservations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "showtimeId": "{{showtimeId}}",
+  "seatIds": ["{{seatId}}"]
+}
+
+### Customer reservation history (customer JWT required)
+GET {{HostAddress}}/api/reservations
+Authorization: Bearer {{token}}
+
+### Cancel a reservation (owner or Admin JWT required; more than 2 hours before showtime)
+POST {{HostAddress}}/api/reservations/{{reservationId}}/cancel
+Authorization: Bearer {{token}}

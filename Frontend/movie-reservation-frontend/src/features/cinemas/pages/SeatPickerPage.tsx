@@ -1,13 +1,23 @@
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { PublicShell } from '../../../components/layout/PublicShell'
 import { ApiError, getErrorMessage } from '../../../lib/apiClient'
+import { formatPrice } from '../../../lib/format'
 import { useLoad } from '../../../lib/useLoad'
 import { cinemaService } from '../../../services/cinemaService'
+import { reservationService } from '../../../services/reservationService'
 import type { Auditorium, Cinema, Seat } from '../../../types/cinema'
+import type { ReservationAvailability } from '../../../types/reservation'
+import { useAuth } from '../../auth/hooks/useAuth'
+import { useToast } from '../../../components/ui/toast/useToast'
 import { SeatMap } from '../components/SeatMap'
 import { groupSeats } from '../components/seatUtils'
 import { TicketPanel } from '../components/TicketPanel'
+
+function loadAvailability(key: string, signal: AbortSignal) {
+  const [showtimeId] = key.split('|')
+  return reservationService.getAvailability(showtimeId, signal)
+}
 
 // A UI limit, not a security rule. When reservations exist, the API must enforce its own limit,
 // because anyone can skip this page and call the API directly.
@@ -15,19 +25,44 @@ const MAX_SEATS = 10
 
 export function SeatPickerPage() {
   const { cinemaId, auditoriumId } = useParams()
+  const [searchParams] = useSearchParams()
+  const showtimeId = searchParams.get('showtime') ?? undefined
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const { showToast } = useToast()
   const cinema = useLoad<Cinema>(cinemaId, cinemaService.getById)
   const auditoriums = useLoad<Auditorium[]>(cinemaId, cinemaService.getAuditoriums)
   const seats = useLoad<Seat[]>(auditoriumId, cinemaService.getSeats)
+  const [availabilityVersion, setAvailabilityVersion] = useState(0)
+  const availability = useLoad<ReservationAvailability>(
+    showtimeId ? `${showtimeId}|${availabilityVersion}` : undefined,
+    loadAvailability,
+  )
 
   // Selected seat ids in the order they were picked. Kept only in memory: nothing is reserved yet.
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [selection, setSelection] = useState<{ showtimeId: string | undefined; seatIds: string[] }>({
+    showtimeId,
+    seatIds: [],
+  })
   const [notice, setNotice] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const grouped = useMemo(() => (seats.data ? groupSeats(seats.data) : null), [seats.data])
   // Only accept the screen if it belongs to this cinema, so a mismatched URL can't mix venues.
   const screen = auditoriums.data?.find((a) => a.id === auditoriumId)
 
-  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
+  const takenIds = useMemo(
+    () => new Set(availability.data?.confirmedSeatIds ?? []),
+    [availability.data],
+  )
+  const selectedSet = useMemo(
+    () => new Set(
+      (selection.showtimeId === showtimeId ? selection.seatIds : [])
+        .filter((id) => !takenIds.has(id)),
+    ),
+    [selection, showtimeId, takenIds],
+  )
   const selectedSeats = useMemo(() => {
     if (!grouped) return []
     return [...grouped.byRow.values()].flat().filter((s) => selectedSet.has(s.id)) // map order: A1, A2… B1
@@ -36,24 +71,66 @@ export function SeatPickerPage() {
   function toggle(seat: Seat) {
     setNotice(null)
     if (selectedSet.has(seat.id)) {
-      setSelectedIds((ids) => ids.filter((id) => id !== seat.id))
-    } else if (selectedIds.length >= MAX_SEATS) {
+      setSelection({ showtimeId, seatIds: [...selectedSet].filter((id) => id !== seat.id) })
+    } else if (selectedSet.size >= MAX_SEATS) {
       setNotice(`You can pick up to ${MAX_SEATS} seats per booking.`)
     } else {
-      setSelectedIds((ids) => [...ids, seat.id])
+      setSelection({ showtimeId, seatIds: [...selectedSet, seat.id] })
     }
   }
 
-  const error = cinema.error ?? auditoriums.error ?? seats.error
-  const isLoading = cinema.isLoading || auditoriums.isLoading || seats.isLoading
+  async function continueToReservation() {
+    if (!showtimeId || selectedSeats.length === 0) return
+    if (!user) {
+      navigate('/login', {
+        state: { from: { pathname: location.pathname, search: location.search } },
+      })
+      return
+    }
 
-  if (error || (!isLoading && !screen)) {
-    const notFound = !error || (error instanceof ApiError && error.status === 404)
+    setIsSubmitting(true)
+    setNotice(null)
+    try {
+      const reservation = await reservationService.create({
+        showtimeId,
+        seatIds: selectedSeats.map((seat) => seat.id),
+      })
+      showToast({ title: 'Reservation confirmed', description: 'Your seats are booked.' })
+      navigate('/reservations', { state: { reservationId: reservation.id } })
+    } catch (error) {
+      setNotice(getErrorMessage(error))
+      if (error instanceof ApiError && error.status === 409) {
+        setAvailabilityVersion((version) => version + 1)
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const seatMapError = cinema.error ?? auditoriums.error ?? seats.error
+  const isLoading = cinema.isLoading || auditoriums.isLoading || seats.isLoading || availability.isLoading
+
+  if (availability.error) {
+    return (
+      <PublicShell title="Showtime unavailable">
+        <div className="py-24 text-center">
+          <h1 className="font-display text-5xl uppercase">Could not load this showtime</h1>
+          <p className="mt-3 text-sm text-muted">{getErrorMessage(availability.error)}</p>
+          <Link to={`/cinemas/${cinemaId}/showtimes`} className="mt-6 inline-block text-sm font-semibold underline underline-offset-4 hover:text-signal">
+            ← Choose another showtime
+          </Link>
+        </div>
+      </PublicShell>
+    )
+  }
+
+  if (seatMapError || (!isLoading && !screen)) {
+    const notFound = !seatMapError || (seatMapError instanceof ApiError && seatMapError.status === 404)
     return (
       <PublicShell title={notFound ? 'Screen not found' : 'Seat map'}>
         <div className="py-24 text-center">
           <h1 className="font-display text-5xl uppercase">{notFound ? 'Screen not found' : 'Could not load seats'}</h1>
-          <p className="mt-3 text-sm text-muted">{notFound ? 'This screen does not exist at this venue.' : getErrorMessage(error)}</p>
+          <p className="mt-3 text-sm text-muted">{notFound ? 'This screen does not exist at this venue.' : getErrorMessage(seatMapError)}</p>
           <Link to={cinemaId ? `/cinemas/${cinemaId}` : '/cinemas'} className="mt-6 inline-block text-sm font-semibold underline underline-offset-4 hover:text-signal">
             ← Back to venue
           </Link>
@@ -68,6 +145,20 @@ export function SeatPickerPage() {
         <div aria-busy="true" className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="h-[520px] animate-pulse rounded-md bg-white/5" />
           <div className="h-80 animate-pulse rounded-md bg-white/5" />
+        </div>
+      </PublicShell>
+    )
+  }
+
+  if (availability.data && availability.data.auditoriumId !== auditoriumId) {
+    return (
+      <PublicShell title="Showtime does not match">
+        <div className="py-24 text-center">
+          <h1 className="font-display text-5xl uppercase">Choose seats for the right screen</h1>
+          <p className="mt-3 text-sm text-muted">This showtime is not scheduled in this auditorium.</p>
+          <Link to={`/cinemas/${cinemaId}/showtimes`} className="mt-6 inline-block text-sm font-semibold underline underline-offset-4 hover:text-signal">
+            ← Choose another showtime
+          </Link>
         </div>
       </PublicShell>
     )
@@ -95,12 +186,18 @@ export function SeatPickerPage() {
           {cinema.data.name} — {screen.name}
           <br />
           Rows {range(rows)} · {seats.data!.length} seats{vipRows.length > 0 && ` · VIP rows ${range(vipRows)}`}
+          {availability.data && (
+            <>
+              <br />
+              {availability.data.movieTitle} · from {formatPrice(availability.data.basePrice)} per seat
+            </>
+          )}
         </p>
       </div>
 
       <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section aria-label="Seat map" className="rounded-md border border-white/15 bg-white/[0.03] px-4 pt-8 pb-6 sm:px-8">
-          <SeatMap byRow={grouped.byRow} maxPerRow={grouped.summary.maxPerRow} selectedIds={selectedSet} onToggle={toggle} />
+          <SeatMap byRow={grouped.byRow} maxPerRow={grouped.summary.maxPerRow} selectedIds={selectedSet} takenIds={takenIds} onToggle={toggle} />
 
           <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 border-t border-white/15 pt-5 font-mono text-[10px] tracking-[0.18em] text-white/75">
             <Legend swatch="bg-white/[0.13]" label="STANDARD" />
@@ -116,8 +213,15 @@ export function SeatPickerPage() {
             seats={selectedSeats}
             maxSeats={MAX_SEATS}
             notice={notice}
+            startTime={availability.data?.startTime}
+            seatTypePrices={availability.data?.seatTypePrices}
+            isLoggedIn={user !== null}
+            canReserve={user?.role === 'User'}
+            isSubmitting={isSubmitting}
+            showtimesHref={`/cinemas/${cinemaId}/showtimes`}
+            onContinue={continueToReservation}
             onRemove={toggle}
-            onClear={() => { setSelectedIds([]); setNotice(null) }}
+            onClear={() => { setSelection({ showtimeId, seatIds: [] }); setNotice(null) }}
           />
         </div>
       </div>

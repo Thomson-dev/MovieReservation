@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Identity;
-using MyFirstApi.DTOs;
-using MyFirstApi.Entities;
-using MyFirstApi.Repositories;
-using MyFirstApi.Services;
+using MovieReservation.DTOs;
+using MovieReservation.Entities;
+using MovieReservation.Repositories;
+using MovieReservation.Services;
 
 public class AuthService : IAuthService
 {

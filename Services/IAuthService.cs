@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Identity.Data;
-using MyFirstApi.DTOs;
+using MovieReservation.DTOs;
 
 public  interface IAuthService
 {

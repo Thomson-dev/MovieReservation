@@ -32,6 +32,7 @@ export function SiteHeader() {
         <nav aria-label="Main" className="order-last flex w-full items-center gap-6 md:order-0 md:ml-auto md:w-auto md:gap-8">
           <NavLink to="/movies" className={navLinkClass}>MOVIES</NavLink>
           <NavLink to="/cinemas" className={navLinkClass}>CINEMAS</NavLink>
+          {user && !isAdmin && <NavLink to="/reservations" className={navLinkClass}>MY RESERVATIONS</NavLink>}
           {isAdmin && <NavLink to="/admin" className={navLinkClass}>ADMIN</NavLink>}
         </nav>
 

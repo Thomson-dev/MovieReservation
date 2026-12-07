@@ -2,9 +2,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
-using MyFirstApi.Entities;
+using MovieReservation.Entities;
 
-namespace MyFirstApi.Services;
+namespace MovieReservation.Services;
 
 public class TokenService : ITokenService
 {

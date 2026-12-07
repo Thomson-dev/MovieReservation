@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MyFirstApi.DTOs;
-using MyFirstApi.Services;
+using MovieReservation.DTOs;
+using MovieReservation.Services;
 
-namespace MyFirstApi.Controllers;
+namespace MovieReservation.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]

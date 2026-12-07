@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace MyFirstApi.DTOs;
+namespace MovieReservation.DTOs;
 
 // Limits mirror scripts/003_create_movies_and_showtimes.sql, so bad input gets a 400
 // here instead of a 500 from a PostgreSQL constraint. The database stays the final guard.

@@ -1,8 +1,8 @@
-using MyFirstApi.DTOs;
-using MyFirstApi.Entities;
-using MyFirstApi.Repositories;
+using MovieReservation.DTOs;
+using MovieReservation.Entities;
+using MovieReservation.Repositories;
 
-namespace MyFirstApi.Services;
+namespace MovieReservation.Services;
 
 public class CinemaService : ICinemaService
 {

@@ -1,5 +1,6 @@
 import type { Seat } from '../../../types/cinema'
-import { pad } from '../../../lib/format'
+import { Link } from 'react-router'
+import { formatPrice, pad } from '../../../lib/format'
 
 const shortType: Record<Seat['seatType'], string> = { Standard: 'STD', VIP: 'VIP', Accessible: 'ACC' }
 
@@ -8,14 +9,36 @@ type TicketPanelProps = {
   seats: Seat[] // selected, already sorted
   maxSeats: number
   notice: string | null
+  startTime?: string
+  seatTypePrices?: Record<Seat['seatType'], number>
+  isLoggedIn: boolean
+  canReserve: boolean
+  isSubmitting: boolean
+  showtimesHref: string
+  onContinue: () => void
   onRemove: (seat: Seat) => void
   onClear: () => void
 }
 
 // Styled like a ticket stub: the dashed line with two "punched" half circles.
-export function TicketPanel({ screenName, seats, maxSeats, notice, onRemove, onClear }: TicketPanelProps) {
+export function TicketPanel({
+  screenName,
+  seats,
+  maxSeats,
+  notice,
+  startTime,
+  seatTypePrices,
+  isLoggedIn,
+  canReserve,
+  isSubmitting,
+  showtimesHref,
+  onContinue,
+  onRemove,
+  onClear,
+}: TicketPanelProps) {
   const count = (type: Seat['seatType']) => seats.filter((s) => s.seatType === type).length
   const accessible = count('Accessible')
+  const total = seatTypePrices ? seats.reduce((sum, seat) => sum + seatTypePrices[seat.seatType], 0) : undefined
 
   return (
     <aside aria-label="Your selection" className="relative rounded-md border border-white/80 bg-ink">
@@ -48,6 +71,17 @@ export function TicketPanel({ screenName, seats, maxSeats, notice, onRemove, onC
         {notice && <p role="status" className="mt-3 text-xs text-signal">{notice}</p>}
       </div>
 
+      {startTime && (
+        <p className="mx-5 border-t border-white/15 pt-4 font-mono text-[10px] leading-relaxed tracking-[0.12em] text-white/70">
+          {new Date(startTime).toLocaleString()}
+          {seatTypePrices && (
+            <span className="mt-1 block">
+              Standard · {formatPrice(seatTypePrices.Standard)} &nbsp; VIP · {formatPrice(seatTypePrices.VIP)}
+            </span>
+          )}
+        </p>
+      )}
+
       <div className="relative" aria-hidden="true">
         <div className="mx-5 border-t border-dashed border-white/30" />
         <span className="absolute top-1/2 -left-[9px] size-4 -translate-y-1/2 rounded-full border border-white/80 bg-ink [clip-path:inset(0_0_0_50%)]" />
@@ -72,16 +106,38 @@ export function TicketPanel({ screenName, seats, maxSeats, notice, onRemove, onC
           )}
         </dl>
 
-        {/* Disabled on purpose: a reservation needs a showtime, and the API has no showtimes yet. */}
+        {total !== undefined && seats.length > 0 && (
+          <div className="mt-5 flex items-end justify-between border-t border-white/15 pt-4">
+            <span className="font-mono text-[10px] tracking-[0.2em] text-muted">TOTAL</span>
+            <span className="font-display text-3xl">{formatPrice(total)}</span>
+          </div>
+        )}
+
         <button
           type="button"
-          disabled
-          aria-describedby="continue-note"
-          className="mt-6 flex h-12 w-full items-center justify-between rounded-full bg-cream px-5 text-sm font-semibold text-black disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={!startTime || seats.length === 0 || isSubmitting || (isLoggedIn && !canReserve)}
+          onClick={onContinue}
+          className="mt-6 flex h-12 w-full items-center justify-between rounded-full bg-cream px-5 text-sm font-semibold text-black transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Continue <span aria-hidden="true">→</span>
+          {!startTime
+            ? 'Choose a showtime first'
+            : isSubmitting
+              ? 'Reserving…'
+              : isLoggedIn && !canReserve
+                ? 'Customer account required'
+                : !isLoggedIn
+                  ? 'Log in to reserve'
+                  : 'Reserve seats'}
+          <span aria-hidden="true">→</span>
         </button>
-        <p id="continue-note" className="mt-2 text-center text-xs text-muted">Booking opens once showtimes are scheduled.</p>
+        {!startTime && (
+          <p className="mt-2 text-center text-xs text-muted">
+            <Link to={showtimesHref} className="underline underline-offset-4 hover:text-white">
+              Choose a screening
+            </Link>
+            {' '}to see availability and book.
+          </p>
+        )}
 
         {seats.length > 0 && (
           <button

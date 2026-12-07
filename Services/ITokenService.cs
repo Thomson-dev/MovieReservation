@@ -1,5 +1,5 @@
-using MyFirstApi.Entities;
-namespace MyFirstApi.Services;
+using MovieReservation.Entities;
+namespace MovieReservation.Services;
 
 public interface ITokenService
 {

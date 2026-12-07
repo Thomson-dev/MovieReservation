@@ -13,6 +13,7 @@ import { NewMoviePage } from './features/admin/pages/NewMoviePage'
 import { NewShowtimePage } from './features/admin/pages/NewShowtimePage'
 import { MovieDetailPage } from './features/movies/pages/MovieDetailPage'
 import { MoviesPage } from './features/movies/pages/MoviesPage'
+import { MyReservationsPage } from './features/reservations/pages/MyReservationsPage'
 
 const App = () => {
   return (
@@ -42,6 +43,10 @@ const App = () => {
             <Route path="movies/new" element={<NewMoviePage />} />
             <Route path="showtimes/new" element={<NewShowtimePage />} />
           </Route>
+        </Route>
+
+        <Route element={<RequireAuth role="User" />}>
+          <Route path="/reservations" element={<MyReservationsPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

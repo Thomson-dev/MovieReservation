@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MyFirstApi.DTOs;
-using MyFirstApi.Services;
+using MovieReservation.DTOs;
+using MovieReservation.Services;
 
-namespace MyFirstApi.Controllers;
+namespace MovieReservation.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
@@ -62,6 +62,10 @@ public class CinemasController : ControllerBase
     // 4. POST: /api/cinemas/{id}/auditoriums (Admin Only 🔒: Auto-generates seats)
     [Authorize(Roles = "Admin")]
     [HttpPost("{id:guid}/auditoriums")]
+    [ProducesResponseType(typeof(AuditoriumResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateAuditorium(Guid id, CreateAuditoriumRequestDto request)
     {
         try
@@ -76,6 +80,10 @@ public class CinemasController : ControllerBase
         catch (ArgumentException ex)
         {
             return BadRequest(new { message = ex.Message }); // 400 Bad Request
+        }
+        catch (AuditoriumAlreadyExistsException ex)
+        {
+            return Conflict(new { message = ex.Message });
         }
     }
 

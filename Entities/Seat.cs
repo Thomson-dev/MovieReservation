@@ -1,4 +1,4 @@
-namespace MyFirstApi.Entities;
+namespace MovieReservation.Entities;
 
 public class Seat
 {

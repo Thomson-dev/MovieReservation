@@ -1,4 +1,4 @@
-namespace MyFirstApi.DTOs;
+namespace MovieReservation.DTOs;
 
 // One screening of a movie, with where it plays.
 // Returned by GET /api/movies/{id}/showtimes for the movie detail page.

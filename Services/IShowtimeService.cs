@@ -1,6 +1,6 @@
-using MyFirstApi.DTOs;
+using MovieReservation.DTOs;
 
-namespace MyFirstApi.Services;
+namespace MovieReservation.Services;
 
 public interface IShowtimeService
 {

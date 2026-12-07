@@ -1,4 +1,4 @@
-namespace MyFirstApi.DTOs;
+namespace MovieReservation.DTOs;
 
 using System.ComponentModel.DataAnnotations;
 

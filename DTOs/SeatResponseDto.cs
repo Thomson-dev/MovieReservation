@@ -1,4 +1,4 @@
-namespace MyFirstApi.DTOs;
+namespace MovieReservation.DTOs;
 public class SeatResponseDto
 {
     public Guid Id { get; set; }
